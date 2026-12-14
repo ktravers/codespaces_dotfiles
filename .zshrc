@@ -44,3 +44,16 @@ alias stash="git stash -u"
 # GitHub CLI
 # https://github.com/cli/cli
 alias newpr="gh pr create -d"
+
+# Trim github/github remote-tracking refs (runs only if the fetch-everything refspec is present)
+if [ -d /workspaces/github/.git ] && \
+   git -C /workspaces/github config --get-all remote.origin.fetch | grep -qxF '+refs/heads/*:refs/remotes/origin/*'; then
+  (
+    REPO=/workspaces/github
+    git -C "$REPO" config --replace-all remote.origin.fetch '+refs/heads/master:refs/remotes/origin/master'
+    git -C "$REPO" config --add remote.origin.fetch '+refs/heads/ktravers/*:refs/remotes/origin/ktravers/*'
+    git -C "$REPO" for-each-ref --format='delete %(refname)' refs/remotes/origin \
+      | grep -vE '^delete refs/remotes/origin/(master|HEAD|ktravers/)' \
+      | git -C "$REPO" update-ref --stdin
+  )
+fi
